@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Interativo de Fraturas V4</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-primary: #2C5530;
+            --color-secondary: #4F772D;
+            --color-accent: #90A955;
+            --color-background: #F9FAF5;
+            --color-surface: #FFFFFF;
+            --color-text: #1F2937;
+            --color-text-light: #6B7280;
+            --color-danger: #DC2626;
+            --color-warning: #D97706;
+            --color-highlight: #F59E0B;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-background);
+            color: var(--color-text);
+            scroll-behavior: smooth;
+        }
+        
+        .section-container {
+            background-color: var(--color-surface);
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .section-container:hover {
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-link {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+            position: relative;
+        }
+        
+        .nav-link:hover, .nav-link.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background-color: var(--color-primary);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after, .nav-link.active::after {
+            width: 100%;
+        }
+        
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            max-height: 400px;
+        }
+        
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        
+        .tab-button {
+            transition: all 0.3s ease;
+            border-radius: 0.5rem 0.5rem 0 0;
+        }
+        
+        .tab-button.active {
+            background-color: var(--color-primary);
+            color: white;
+        }
+        
+        .bone-part {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .bone-part:hover {
+            transform: scale(1.05);
+            filter: brightness(1.2);
+        }
+        
+        .fracture-demo {
+            position: relative;
+            overflow: hidden;
+            border-radius: 0.5rem;
+        }
+        
+        .animation-controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .btn-primary {
+            background-color: var(--color-primary);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--color-secondary);
+            transform: translateY(-2px);
+        }
+        
+        .info-card {
+            border-left: 4px solid var(--color-primary);
+            background-color: #f8f9fa;
+            padding: 1rem;
+            border-radius: 0 0.5rem 0.5rem 0;
+            margin: 1rem 0;
+        }
+        
+        .warning-card {
+            border-left: 4px solid var(--color-warning);
+            background-color: #fffbeb;
+            padding: 1rem;
+            border-radius: 0 0.5rem 0.5rem 0;
+            margin: 1rem 0;
+        }
+        
+        .danger-card {
+            border-left: 4px solid var(--color-danger);
+            background-color: #fef2f2;
+            padding: 1rem;
+            border-radius: 0 0.5rem 0.5rem 0;
+            margin: 1rem 0;
+        }
+        
+        .highlight {
+            background: linear-gradient(120deg, rgba(245, 158, 11, 0.2) 0%, rgba(245, 158, 11, 0) 100%);
+            padding: 0.2rem 0.4rem;
+            border-radius: 0.25rem;
+            font-weight: 600;
+        }
+        
+        .interactive-canvas {
+            border-radius: 0.5rem;
+            background-color: #f8f9fa;
+            cursor: pointer;
+        }
+        
+        .classification-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .type-I { background-color: #FEF3C7; color: #92400E; }
+        .type-II { background-color: #D1FAE5; color: #065F46; }
+        .type-III { background-color: #BFDBFE; color: #3730A3; }
+        
+        .step-container {
+            counter-reset: step;
+        }
+        
+        .step-item {
+            position: relative;
+            padding-left: 3rem;
+            margin-bottom: 2rem;
+        }
+        
+        .step-item::before {
+            counter-increment: step;
+            content: counter(step);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 2rem;
+            height: 2rem;
+            background-color: var(--color-primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 0.5rem;
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <header id="header" class="bg-white/90 backdrop-blur-md sticky top-0 z-50 shadow-md">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center py-4">
+                <h1 class="text-xl md:text-2xl font-bold text-gray-800 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 mr-2 text-green-800" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+                    </svg>
+                    Guia Interativo de Fraturas Ósseas
+                </h1>
+                <nav class="hidden md:flex space-x-6">
+                    <a href="#overview" class="nav-link font-semibold">Visão Geral</a>
+                    <a href="#biology" class="nav-link font-semibold">Anatomia Óssea</a>
+                    <a href="#healing" class="nav-link font-semibold">Consolidação</a>
+                    <a href="#classification" class="nav-link font-semibold">Classificação</a>
+                    <a href="#open-fractures" class="nav-link font-semibold">Fraturas Expostas</a>
+                    <a href="#pediatrics" class="nav-link font-semibold">Pediatria</a>
+                    <a href="#treatment" class="nav-link font-semibold">Tratamento</a>
+                </nav>
+                <div class="md:hidden">
+                    <button id="mobile-menu-button" class="p-2 rounded-md text-gray-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="fixed inset-0 bg-white z-50 hidden md:hidden">
+        <div class="flex justify-end p-4">
+            <button id="close-mobile-menu" class="p-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        <nav class="flex flex-col space-y-6 p-8">
+            <a href="#overview" class="text-xl font-semibold">Visão Geral</a>
+            <a href="#biology" class="text-xl font-semibold">Anatomia Óssea</a>
+            <a href="#healing" class="text-xl font-semibold">Consolidação</a>
+            <a href="#classification" class="text-xl font-semibold">Classificação</a>
+            <a href="#open-fractures" class="text-xl font-semibold">Fraturas Expostas</a>
+            <a href="#pediatrics" class="text-xl font-semibold">Pediatria</a>
+            <a href="#treatment" class="text-xl font-semibold">Tratamento</a>
+        </nav>
+    </div>
+
+    <main class="container mx-auto px-4 py-8 md:py-12 space-y-16">
+        <!-- Visão Geral -->
+        <section id="overview" class="scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-4 text-gray-900">Visão Geral das Fraturas Ósseas</h2>
+            <p class="text-center text-lg text-gray-600 max-w-4xl mx-auto mb-10">Uma fratura é a interrupção da continuidade óssea, uma lesão comum que se manifesta de forma diferente dependendo do grupo populacional. As fraturas não são incidentes aleatórios; a sua frequência e causa variam significativamente com a idade e o sexo, refletindo a biomecânica e as fragilidades de cada grupo.</p>
+            
+            <div class="grid md:grid-cols-2 gap-8 mb-10">
+                <div class="section-container p-6">
+                    <h3 class="text-xl font-semibold mb-4 text-center">Incidência de Fraturas por Idade e Sexo</h3>
+                    <p class="text-sm text-center mb-4 text-gray-600">Note o pico bimodal em homens e a tendência crescente em mulheres com a idade, refletindo diferentes fatores de risco.</p>
+                    <div class="chart-container">
+                        <canvas id="epidemiologyChart"></canvas>
+                    </div>
+                </div>
+                <div class="section-container p-6">
+                    <h3 class="text-xl font-semibold mb-4 text-center">Causas Mais Comuns</h3>
+                    <p class="text-sm text-center mb-4 text-gray-600">Em idosos, a principal causa é a queda da própria altura, um sinal de fragilidade óssea.</p>
+                    <div class="chart-container">
+                        <canvas id="causesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section-container p-6">
+                <h3 class="text-xl font-semibold mb-4 text-center">Mecanismos de Fratura</h3>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="text-center p-4 rounded-lg bg-blue-50">
+                        <div class="w-16 h-16 mx-auto mb-4 bg-blue-100 rounded-full flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                        </div>
+                        <h4 class="font-semibold mb-2">Trauma Direto</h4>
+                        <p class="text-sm">Força aplicada diretamente no osso, como em acidentes automobilísticos ou quedas.</p>
+                    </div>
+                    <div class="text-center p-4 rounded-lg bg-green-50">
+                        <div class="w-16 h-16 mx-auto mb-4 bg-green-100 rounded-full flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                            </svg>
+                        </div>
+                        <h4 class="font-semibold mb-2">Trauma Indireto</h4>
+                        <p class="text-sm">Força aplicada a distância do local da fratura, como torções ou contrações musculares violentas.</p>
+                    </div>
+                    <div class="text-center p-4 rounded-lg bg-red-50">
+                        <div class="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                        </div>
+                        <h4 class="font-semibold mb-2">Fadiga/Estresse</h4>
+                        <p class="text-sm">Forças repetitivas de baixa magnitude que ultrapassam a capacidade de reparo ósseo.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Biologia e Estrutura do Osso -->
+        <section id="biology" class="scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-4 text-gray-900">Anatomia e Biologia Óssea</h2>
+            <p class="text-center text-lg text-gray-600 max-w-4xl mx-auto mb-10">O osso é um tecido vivo, composto por células especializadas e uma matriz extracelular mineralizada que confere resistência e flexibilidade. <span class="font-bold text-green-600">A proporção de matriz orgânica e inorgânica varia com a idade</span>, influenciando o tipo de fratura.</p>
+
+            <div class="section-container p-6 mb-10">
+                <h3 class="text-xl font-semibold mb-6 text-center">Estrutura Macroscópica do Osso Longo</h3>
+                
+                <div class="grid md:grid-cols-2 gap-8 items-center">
+                    <div class="relative h-96 bg-gray-100 rounded-lg p-4">
+                        <div class="absolute inset-4 flex flex-col">
+                            <!-- Diagrama interativo do osso -->
+                            <div class="bone-part absolute top-0 left-1/4 w-1/2 h-1/6 bg-amber-100 border border-amber-300 rounded-t-lg" data-part="epiphysis" title="Epífise">
+                                <div class="absolute inset-0 flex items-center justify-center text-xs font-bold">Epífise</div>
+                            </div>
+                            <div class="bone-part absolute top-1/6 left-1/4 w-1/2 h-1/6 bg-blue-100 border border-blue-300" data-part="physis" title="Cartilagem de crescimento">
+                                <div class="absolute inset-0 flex items-center justify-center text-xs font-bold">Fise</div>
+                            </div>
+                            <div class="bone-part absolute top-2/6 left-1/4 w-1/2 h-2/6 bg-gray-200 border border-gray-400" data-part="metaphysis" title="Metáfise">
+                                <div class="absolute inset-0 flex items-center justify-center text-xs font-bold">Metáfise</div>
+                            </div>
+                            <div class="bone-part absolute top-4/6 left-1/4 w-1/2 h-2/6 bg-gray-300 border border-gray-500" data-part="diaphysis" title="Diáfise">
+                                <div class="absolute inset-0 flex items-center justify-center text-xs font-bold">Diáfise</div>
+                            </div>
+                            <div class="bone-part absolute top-1/6 left-0 w-1/4 h-4/6 bg-red-100 border border-red-300 rounded-l" data-part="medullary" title="Cavidade Medular">
+                                <div class="absolute inset-0 flex items-center justify-center text-xs font-bold" style="writing-mode: vertical-rl; transform: rotate(180deg);">Cavidade Medular</div>
+                            </div>
+                            <div class="bone-part absolute top-0 left-0 w-full h-full opacity-30 bg-yellow-100 border border-yellow-300 rounded-lg" data-part="periosteum" title="Periósteo">
+                                <div class="absolute bottom-2 left-2 text-xs font-bold">Periósteo</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <div id="bone-info" class="p-4 bg-gray-50 rounded-lg">
+                            <h4 class="font-bold text-lg mb-4 text-center">Selecione uma estrutura óssea para aprender mais</h4>
+                            <p class="text-center text-gray-500">Clique em qualquer parte do osso ao lado para ver informações detalhadas</p>
+                        </div>
+                        
+                        <div class="mt-6">
+                            <h4 class="font-bold text-lg mb-4 text-center">Células Ósseas Especializadas</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="p-3 bg-blue-50 rounded-lg text-center">
+                                    <div class="w-12 h-12 mx-auto mb-2 bg-blue-200 rounded-full flex items-center justify-center">
+                                        <span class="font-bold">OB</span>
+                                    </div>
+                                    <h5 class="font-semibold">Osteoblastos</h5>
+                                    <p class="text-xs mt-1">Células formadoras de osso</p>
+                                </div>
+                                <div class="p-3 bg-red-50 rounded-lg text-center">
+                                    <div class="w-12 h-12 mx-auto mb-2 bg-red-200 rounded-full flex items-center justify-center">
+                                        <span class="font-bold">OC</span>
+                                    </div>
+                                    <h5 class="font-semibold">Osteoclastos</h5>
+                                    <p class="text-xs mt-1">Células reabsorvedoras de osso</p>
+                                </div>
+                                <div class="p-3 bg-green-50 rounded-lg text-center">
+                                    <div class="w-12 h-12 mx-auto mb-2 bg-green-200 rounded-full flex items-center justify-center">
+                                        <span class="font-bold">OY</span>
+                                    </div>
+                                    <h5 class="font-semibold">Osteócitos</h5>
+                                    <p class="text-xs mt-1">Células sensoriais ósseas</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section-container p-6">
+                <h3 class="text-xl font-semibold mb-6 text-center">Matriz Óssea e Sua Composição</h3>
+                
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium">Componente Orgânico (35%)</span>
+                            <span class="text-sm font-bold text-green-700">35%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-4 mb-4">
+                            <div class="bg-green-600 h-4 rounded-full" style="width: 35%"></div>
+                        </div>
+                        
+                        <div class="pl-4 border-l-4 border-green-600 mb-6">
+                            <h4 class="font-semibold mb-2">Principalmente Colágeno Tipo I</h4>
+                            <p class="text-sm">Fornece flexibilidade e resistência à tensão. Em crianças, representa uma proporção maior, explicando a maior flexibilidade dos ossos infantis.</p>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium">Componente Inorgânico (65%)</span>
+                            <span class="text-sm font-bold text-blue-700">65%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-4 mb-4">
+                            <div class="bg-blue-600 h-4 rounded-full" style="width: 65%"></div>
+                        </div>
+                        
+                        <div class="pl-4 border-l-4 border-blue-600">
+                            <h4 class="font-semibold mb-2">Hidroxiapatita de Cálcio</h4>
+                            <p class="text-sm">Confere rigidez e resistência à compressão. Com o envelhecimento, há aumento relativo deste componente, tornando os ossos mais quebradiços.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Consolidação Óssea -->
+        <section id="healing" class="scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-4 text-gray-900">Consolidação Óssea: O Processo de Cura</h2>
+            <p class="text-center text-lg text-gray-600 max-w-4xl mx-auto mb-10">O osso tem a notável capacidade de se regenerar completamente, restaurando sua forma e função originais. Este processo biológico complexo se divide em fases distintas que se sucedem de forma coordenada.</p>
+
+            <div class="section-container p-6 mb-10">
+                <div class="flex flex-col items-center">
+                    <div class="w-full max-w-2xl h-96 bg-gray-100 rounded-lg mb-6 border border-gray-300 relative" id="healing-animation-container">
+                        <canvas id="healing-canvas" class="w-full h-full"></canvas>
+                    </div>
+                    
+                    <div class="flex justify-center gap-4 mb-6">
+                        <button id="prev-stage" class="btn-primary flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                            </svg>
+                            Anterior
+                        </button>
+                        <span id="stage-indicator" class="px-4 py-2 bg-gray-100 rounded-lg font-semibold">Fase 1 de 4</span>
+                        <button id="next-stage" class="btn-primary flex items-center">
+                            Próximo
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <div class="text-center p-6 bg-gray-50 rounded-lg max-w-2xl">
+                        <h4 id="healing-title" class="font-bold text-xl mb-3 text-green-800">Fase 1: Hematoma e Inflamação</h4>
+                        <p id="healing-text" class="text-gray-700">Imediatamente após a fratura, forma-se um hematoma entre os fragmentos ósseos. Este coágulo serve como matriz inicial para a formação do tecido de granulação. Células inflamatórias migram para a área, liberando citocinas que iniciam o processo de reparo.</p>
+                        <div id="healing-timeline" class="mt-4 text-sm text-gray-500">
+                            <p>Tempo aproximado: <span class="font-semibold">1-7 dias</span> após a fratura</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section-container p-6">
+                <h3 class="text-xl font-semibold mb-6 text-center">Fatores que Influenciam a Consolidação</h3>
+                
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h4 class="font-semibold mb-3 text-green-700">Fatores Favoráveis</h4>
+                        <ul class="space-y-2">
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>Idade jovem</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>Boa vascularização local</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>Imobilização adequada</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>Nutrição adequada (cálcio, vitamina D, proteínas)</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div>
+                        <h4 class="font-semibold mb-3 text-red-700">Fatores Desfavoráveis</h4>
+                        <ul class="space-y-2">
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                                <span>Idade avançada</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                                <span>Má vascularização local</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                                <span>Infecção</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                                <span>Tabagismo e alcoolismo</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                                <span>Doenças sistêmicas (diabetes, osteoporose)</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Classificação das Fraturas -->
+        <section id="classification" class="scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-4 text-gray-900">Classificação das Fraturas</h2>
+            <p class="text-center text-lg text-gray-600 max-w-4xl mx-auto mb-10">Classificar uma fratura de forma precisa é fundamental para planejar o tratamento adequado e prever o prognóstico. Existem diversos sistemas de classificação, cada um com suas particularidades e indicações.</p>
+
+            <div class="section-container p-6 mb-10">
+                <div class="flex flex-wrap justify-center border-b mb-6 gap-2">
+                    <button class="tab-button px-6 py-3 font-semibold text-lg transition active" data-tab="descriptive">Classificação Descritiva</button>
+                    <button class="tab-button px-6 py-3 font-semibold text-lg transition" data-tab="ao">Sistema AO/OTA</button>
+                    <button class="tab-button px-6 py-3 font-semibold text-lg transition" data-tab="stability">Estabilidade</button>
+                </div>
+                
+                <div id="descriptive" class="tab-content">
+                    <h3 class="text-xl font-semibold mb-4 text-center">Classificação Descritiva das Fraturas</h3>
+                    <p class="text-center text-gray-600 max-w-2xl mx-auto mb-6">Esta classificação baseia-se na aparência radiográfica do traço de fratura. Clique nos botões para visualizar os diferentes tipos.</p>
+                    
+                    <div class="flex flex-col md:flex-row items-center justify-center gap-8 mb-8">
+                        <div class="relative w-64 h-64 bg-gray-100 rounded-md border border-gray-300">
+                            <canvas id="trace-canvas" class="w-full h-full"></canvas>
+                        </div>
+                        <div class="flex flex-wrap justify-center gap-4">
+                            <button class="trace-button bg-gray-200 hover:bg-gray-300 transition py-2 px-4 rounded-full font-bold" data-trace="transverse">Transversa</button>
+                            <button class="trace-button bg-gray-200 hover:bg-gray-300 transition py-2 px-4 rounded-full font-bold" data-trace="oblique">Oblíqua</button>
+                            <button class="trace-button bg-gray-200 hover:bg-gray-300 transition py-2 px-4 rounded-full font-bold" data-trace="spiral">Espiral</button>
+                            <button class="trace-button bg-gray-200 hover:bg-gray-300 transition py-2 px-4 rounded-full font-bold" data-trace="comminuted">Cominutiva</button>
+                            <button class="trace-button bg-gray-200 hover:bg-gray-300 transition py-2 px-4 rounded-full font-bold" data-trace="segmental">Segmentar</button>
+                            <button class="trace-button bg-gray-200 hover:bg-gray-300 transition py-2 px-4 rounded-full font-bold" data-trace="impacted">Impactada</button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="p-4 bg-blue-50 rounded-lg">
+                            <h4 class="font-semibold mb-2 text-blue-800">Fraturas Completas</h4>
+                            <p class="text-sm">A fratura envolve toda a espessura do osso, dividindo-o em dois ou mais fragmentos. Inclui fraturas transversas, oblíquas, espirais e cominutivas.</p>
+                        </div>
+                        <div class="p-4 bg-green-50 rounded-lg">
+                            <h4 class="font-semibold mb-2 text-green-800">Fraturas Incompletas</h4>
+                            <p class="text-sm">A fratura não percorre toda a espessura do osso. Comuns em crianças, cujos ossos são mais flexíveis. Incluem fraturas em "galho verde" e torus.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="ao" class="tab-content hidden">
+                    <h3 class="text-xl font-semibold mb-4 text-center">Sistema de Classificação AO/OTA</h3>
+                    <p class="text-center text-gray-600 max-w-2xl mx-auto mb-6">Sistema alfanumérico universal para classificação de fraturas, permitindo comunicação precisa entre profissionais.</p>
+                    
+                    <div class="step-container mb-8">
+                        <div class="step-item">
+                            <h4 class="font-semibold mb-2">1. Identificação do Osso</h4>
+                            <p>Cada osso recebe um número específico (ex: úmero = 1, rádio/ulna = 2, fêmur = 3, tíbia/fíbula = 4).</p>
+                        </div>
+                        <div class="step-item">
+                            <h4 class="font-semibold mb-2">2. Segmento Ósseo</h4>
+                            <p>O osso é dividido em segmentos: proximal (1), diafisário (2) e distal (3).</p>
+                        </div>
+                        <div class="step-item">
+                            <h4 class="font-semibold mb-2">3. Tipo de Fratura</h4>
+                            <p>As fraturas são classificadas em tipos: A (extra-articular simples), B (articular parcial) e C (articular completa).</p>
+                        </div>
+                        <div class="step-item">
+                            <h4 class="font-semibold mb-2">4. Grupo e Subgrupo</h4>
+                            <p>Características específicas da fratura são codificadas com números adicionais para maior precisão.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-yellow-50 p-4 rounded-lg border-l-4 border-yellow-500">
+                        <h4 class="font-semibold mb-2">Exemplo: 23-A1.2</h4>
+                        <p>2 (Rádio/Ulna) - 3 (Segmento distal) - A (Extra-articular) - 1 (Fratura de ulna com rádio intacto) - .2 (Traço oblíquo)</p>
+                    </div>
+                </div>
+                
+                <div id="stability" class="tab-content hidden">
+                    <h3 class="text-xl font-semibold mb-4 text-center">Classificação por Estabilidade</h3>
+                    <p class="text-center text-gray-600 max-w-2xl mx-auto mb-6">A estabilidade da fratura é determinante para a escolha do tratamento. Fraturas instáveis geralmente requerem fixação cirúrgica.</p>
+                    
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="p-6 bg-green-50 rounded-lg text-center">
+                            <div class="w-16 h-16 mx-auto mb-4 bg-green-200 rounded-full flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-green-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                </svg>
+                            </div>
+                            <h4 class="font-semibold mb-2 text-green-800">Fraturas Estáveis</h4>
+                            <p class="text-sm">Os fragmentos ósseos mantêm contato adequado e não tendem a se deslocar com movimentos normais. Podem ser tratadas conservadoramente.</p>
+                            <ul class="text-left mt-3 text-sm space-y-1">
+                                <li class="flex items-start">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    <span>Traço transversal ou curto oblíquo</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    <span>Pouco ou nenhum desvio</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    <span>Impactação dos fragmentos</span>
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <div class="p-6 bg-red-50 rounded-lg text-center">
+                            <div class="w-16 h-16 mx-auto mb-4 bg-red-200 rounded-full flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                            </div>
+                            <h4 class="font-semibold mb-2 text-red-800">Fraturas Instáveis</h4>
+                            <p class="text-sm">Os fragmentos tendem a se deslocar mesmo com imobilização adequada, necessitando de fixação cirúrgica para manter a redução.</p>
+                            <ul class="text-left mt-3 text-sm space-y-1">
+                                <li class="flex items-start">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                    <span>Traço espiral ou longo oblíquo</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                    <span>Cominuição (múltiplos fragmentos)</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                    <span>Perda de substância óssea</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                    <span>Fraturas intra-articulares</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Fraturas Expostas - NOVA SEÇÃO -->
+        <section id="open-fractures" class="scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-4 text-gray-900">Fraturas Expostas</h2>
+            <p class="text-center text-lg text-gray-600 max-w-4xl mx-auto mb-10">Fraturas expostas representam uma emergência ortopédica com alto risco de complicações, especialmente infecções. O tratamento adequado e precoce é fundamental para evitar sequelas funcionais.</p>
+
+            <div class="warning-card mb-10">
+                <h4 class="font-bold text-lg mb-2">⚠️ Emergência Ortopédica</h4>
+                <p>Fraturas expostas são consideradas emergências cirúrgicas. O tempo entre o trauma e o tratamento definitivo é um fator crítico para o sucesso do tratamento e prevenção de infecções.</p>
+            </div>
+
+            <div class="section-container p-6 mb-10">
+                <h3 class="text-xl font-semibold mb-6 text-center">Classificação de Gustilo-Anderson</h3>
+                <p class="text-center text-gray-600 max-w-2xl mx-auto mb-6">Esta é a classificação mais utilizada para fraturas expostas, baseando-se no tamanho da ferida, contaminação e grau de dano tecidual.</p>
+                
+                <div class="grid md:grid-cols-3 gap-6 mb-8">
+                    <div class="p-4 bg-green-50 rounded-lg border border-green-200">
+                        <span class="classification-badge type-I">Tipo I</span>
+                        <h4 class="font-semibold mb-2">Ferida limpa < 1 cm</h4>
+                        <p class="text-sm">Ferida punctiforme, geralmente de dentro para fora. Contaminação mínima. Lesão de partes moles insignificante.</p>
+                    </div>
+                    <div class="p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                        <span class="classification-badge type-II">Tipo II</span>
+                        <h4 class="font-semibold mb-2">Laceração > 1 cm</h4>
+                        <p class="text-sm">Ferida mais extensa, com contaminação moderada. Lesão de partes moles sem exposição extensa ou desvitalização.</p>
+                    </div>
+                    <div class="p-4 bg-red-50 rounded-lg border border-red-200">
+                        <span class="classification-badge type-III">Tipo III</span>
+                        <h4 class="font-semibold mb-2">Lesão extensa com contaminação</h4>
+                        <p class="text-sm">Fraturas com extensa lesão de partes moles, contaminação massiva ou lesão vascular.</p>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-100 p-4 rounded-lg">
+                    <h4 class="font-semibold mb-3">Subdivisões do Tipo III</h4>
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <div class="p-3 bg-white rounded-lg">
+                            <h5 class="font-semibold mb-1">IIIA</h5>
+                            <p class="text-xs">Cobertura adequada de tecidos moles apesar de extensa laceração ou avulsão.</p>
+                        </div>
+                        <div class="p-3 bg-white rounded-lg">
+                            <h5 class="font-semibold mb-1">IIIB</h5>
+                            <p class="text-xs">Perda significativa de tecidos moles com exposição óssea e contaminação extensa.</p>
+                        </div>
+                        <div class="p-3 bg-white rounded-lg">
+                            <h5 class="font-semibold mb-1">IIIC</h5>
+                            <p class="text-xs">Lesão arterial que requer reparo, independente do tamanho da ferida.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section-container p-6 mb-10">
+                <h3 class="text-xl font-semibold mb-6 text-center">Manejo Inicial das Fraturas Expostas</h3>
+                
+                <div class="step-container mb-8">
+                    <div class="step-item">
+                        <h4 class="font-semibold mb-2">1. Estabilização e Avaliação Inicial</h4>
+                        <p>Priorize o ABCDE do trauma (Airway, Breathing, Circulation, Disability, Exposure). Avalie e estabilize as condições vitais do paciente antes de focar na fratura.</p>
+                    </div>
+                    <div class="step-item">
+                        <h4 class="font-semibold mb-2">2. Avaliação da Fratura e Ferida</h4>
+                        <p>Examine a ferida sem manipulação excessiva. Fotografe a lesão para documentação. Cubra a ferida com gaze estéril umedecida com soro fisiológico.</p>
+                    </div>
+                    <div class="step-item">
+                        <h4 class="font-semibold mb-2">3. Antibioticoterapia Precoce</h4>
+                        <p>Administre antibióticos intravenosos o mais precocemente possível (idealmente dentro de 1 hora). Cefalosporina de primeira geração é a escolha inicial.</p>
+                    </div>
+                    <div class="step-item">
+                        <h4 class="font-semibold mb-2">4. Profilaxia Antitetânica</h4>
+                        <p>Avalie o estado vacinal do paciente e administre toxoide tetânico e imunoglobulina antitetânica conforme indicado.</p>
+                    </div>
+                    <div class="step-item">
+                        <h4 class="font-semibold mb-2">5. Desbridamento Cirúrgico</h4>
+                        <p>Realize desbridamento cirúrgico agressivo e lavagem copiosa (6-9L de solução salina) o mais precocemente possível.</p>
+                    </div>
+                    <div class="step-item">
+                        <h4 class="font-semibold mb-2">6. Estabilização da Fratura</h4>
+                        <p>Estabilize a fratura com fixador externo, especialmente em lesões tipo III. A fixação interna definitiva pode ser considerada em casos selecionados.</p>
+                    </div>
+                    <div class="step-item">
+                        <h4 class="font-semibold mb-2">7. Cobertura de Partes Moles</h4>
+                        <p>Realize cobertura de partes moles dentro de 5-7 dias para reduzir o risco de infecção. Enxertos ou retalhos podem ser necessários.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section-container p-6">
+                <h3 class="text-xl font-semibold mb-6 text-center">Complicações das Fraturas Expostas</h3>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-semibold mb-3 text-red-700">Complicações Precoces</h4>
+                        <ul class="space-y-2">
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span>Infecção da ferida (mais comum)</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span>Osteomielite</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span>Síndrome compartimental</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span>Necrose tecidual</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div>
+                        <h4 class="font-semibold mb-3 text-orange-700">Complicações Tardias</h4>
+                        <ul class="space-y-2">
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-orange-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span>Pseudartrose (não união)</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-orange-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span>Defeito ósseo</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-orange-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span>Deformidade residual</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-orange-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span>Rigidez articular</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-orange-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span>Amputação (em casos graves)</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pediatria -->
+        <section id="pediatrics" class="scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-4 text-gray-900">Particularidades em Crianças</h2>
+            <p class="text-center text-lg text-gray-600 max-w-4xl mx-auto mb-10">O esqueleto infantil, com seu periósteo mais espesso e a presença da fise (placa de crescimento), reage de maneira única ao trauma, resultando em fraturas incompletas e lesões específicas.</p>
+
+            <div class="grid md:grid-cols-2 gap-8 mb-10">
+                <div class="section-container p-6">
+                    <h3 class="text-xl font-semibold mb-4 text-center">Fraturas Incompletas</h3>
+                    <p class="text-center text-gray-600 text-sm mb-4">A maior elasticidade do osso infantil permite fraturas que não percorrem toda a espessura do osso.</p>
+                    <div class="flex flex-col items-center">
+                        <canvas id="incomplete-canvas" class="w-full h-48 bg-gray-100 rounded-lg mb-4 border border-gray-300"></canvas>
+                        <div class="flex gap-4">
+                            <button class="bg-gray-200 hover:bg-gray-300 transition py-2 px-4 rounded-full font-bold" data-incomplete="greenstick">Galo Verde</button>
+                            <button class="bg-gray-200 hover:bg-gray-300 transition py-2 px-4 rounded-full font-bold" data-incomplete="torus">Torus</button>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6">
+                        <h4 class="font-semibold mb-2">Características das Fraturas Pediátricas</h4>
+                        <ul class="text-sm space-y-1">
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>Consolidação mais rápida que em adultos</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>Maior capacidade de remodelação</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span>Risco de lesão da fise (placa de crescimento)</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="section-container p-6">
+                    <h3 class="text-xl font-semibold mb-4 text-center">Classificação de Salter-Harris</h3>
+                    <p class="text-center text-gray-600 text-sm mb-4">Esta classificação é crucial para lesões na placa de crescimento, que podem afetar o crescimento futuro.</p>
+                    
+                    <div id="sh-diagram-container" class="relative mx-auto bg-gray-100 rounded-lg w-64 h-80 flex flex-col items-center p-4 border border-gray-300 mb-4">
+                        <div id="sh-epiphysis" class="bg-sky-300 w-full h-1/4 rounded-t-md flex items-center justify-center text-xs font-bold">Epífise</div>
+                        <div id="sh-physis" class="bg-pink-300 w-full h-8 flex items-center justify-center text-xs font-bold">Fise</div>
+                        <div id="sh-metaphysis" class="bg-amber-200 w-full flex-grow rounded-b-md flex items-center justify-center text-xs font-bold">Metáfise</div>
+                        <div id="sh-line" class="absolute bg-red-600/80 transition-all duration-300 ease-in-out"></div>
+                    </div>
+                    
+                    <div id="sh-buttons" class="grid grid-cols-3 gap-2 mt-4">
+                        <button class="sh-button p-2 border rounded-md transition-transform text-xs" data-type="I">Tipo I</button>
+                        <button class="sh-button p-2 border rounded-md transition-transform text-xs" data-type="II">Tipo II</button>
+                        <button class="sh-button p-2 border rounded-md transition-transform text-xs" data-type="III">Tipo III</button>
+                        <button class="sh-button p-2 border rounded-md transition-transform text-xs" data-type="IV">Tipo IV</button>
+                        <button class="sh-button p-2 border rounded-md transition-transform text-xs" data-type="V">Tipo V</button>
+                    </div>
+                    
+                    <div id="sh-info" class="mt-4 p-3 bg-blue-50 rounded-lg text-sm">
+                        <h4 class="font-semibold mb-1">Tipo II - Mais comum (75%)</h4>
+                        <p>Fratura que atravessa a fise e se estende para a metáfise. Bom prognóstico se reduzida adequadamente.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section-container p-6">
+                <h3 class="text-xl font-semibold mb-4 text-center">Diferenças Anatômicas e Fisiológicas</h3>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-semibold mb-2">Estruturas Únicas do Osso Infantil</h4>
+                        <ul class="text-sm space-y-2">
+                            <li class="flex items-start">
+                                <div class="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center mr-2 flex-shrink-0">
+                                    <span class="text-xs font-bold">P</span>
+                                </div>
+                                <span><span class="font-semibold">Periósteo espesso:</span> Mais vascularizado e biologicamente ativo que no adulto, facilitando a consolidação.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="w-6 h-6 bg-pink-100 rounded-full flex items-center justify-center mr-2 flex-shrink-0">
+                                    <span class="text-xs font-bold">F</span>
+                                </div>
+                                <span><span class="font-semibold">Fise (placa de crescimento):</span> Cartilagem responsável pelo crescimento longitudinal dos ossos. Lesões podem causar distúrbios do crescimento.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="w-6 h-6 bg-amber-100 rounded-full flex items-center justify-center mr-2 flex-shrink-0">
+                                    <span class="text-xs font-bold">M</span>
+                                </div>
+                                <span><span class="font-semibold">Maior proporção orgânica:</span> Osso mais flexível e poroso, explica a ocorrência de fraturas incompletas.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div>
+                        <h4 class="font-semibold mb-2">Vantagens do Esqueleto Imaturo</h4>
+                        <ul class="text-sm space-y-2">
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>Consolidação 2-4x mais rápida que em adultos</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>Maior potencial de remodelação (até 30° de angulação podem ser aceitáveis)</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>Menor incidência de pseudartrose</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600 mr-2 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <span>Risco de sobrecrescimento (especialmente em fraturas de fêmur)</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tratamento e Complicações -->
+        <section id="treatment" class="scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-4 text-gray-900">Tratamento e Complicações</h2>
+            <p class="text-center text-lg text-gray-600 max-w-4xl mx-auto mb-10">O objetivo final do tratamento de uma fratura é a restauração da anatomia e da função do membro. A decisão entre tratamento conservador e cirúrgico é guiada pela estabilidade da fratura e suas características específicas.</p>
+            
+            <div class="grid md:grid-cols-2 gap-8 mb-10">
+                <div class="section-container p-6">
+                    <h3 class="text-xl font-semibold mb-4 text-center">Modalidades de Tratamento</h3>
+                    <div class="space-y-6">
+                        <div>
+                            <h4 class="font-bold text-lg text-green-700 flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                </svg>
+                                Tratamento Conservador
+                            </h4>
+                            <p>Ideal para fraturas <span class="font-bold">estáveis</span> e com pouco desvio. Envolve a imobilização com gesso, tala ou órtese, permitindo que a própria biologia óssea realize a consolidação. <span class="italic">Sua eficácia depende de avaliações periódicas para garantir a manutenção da redução.</span></p>
+                            <div class="mt-3 p-3 bg-green-50 rounded-lg">
+                                <h5 class="font-semibold mb-1">Indicações:</h5>
+                                <ul class="text-sm list-disc pl-5 space-y-1">
+                                    <li>Fraturas não desviadas ou minimamente desviadas</li>
+                                    <li>Fraturas estáveis (transversas, impactadas)</li>
+                                    <li>Fraturas em crianças com bom potencial de remodelação</li>
+                                    <li>Pacientes com contraindicações para cirurgia</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <hr>
+                        <div>
+                            <h4 class="font-bold text-lg text-red-700 flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                                </svg>
+                                Tratamento Cirúrgico
+                            </h4>
+                            <p>Indicado para fraturas <span class="font-bold">instáveis</span>, desviadas ou intra-articulares. O procedimento busca a <span class="italic font-bold">redução anatômica e fixação interna (placas, parafusos, hastes)</span> ou externa, garantindo a estabilidade necessária para a cicatrização. Fraturas expostas também são uma indicação cirúrgica devido ao alto risco de infecção.</p>
+                            <div class="mt-3 p-3 bg-red-50 rounded-lg">
+                                <h5 class="font-semibold mb-1">Indicações:</h5>
+                                <ul class="text-sm list-disc pl-5 space-y-1">
+                                    <li>Fraturas instáveis (espirais, oblíquas longas, cominutivas)</li>
+                                    <li>Fraturas intra-articulares desviadas</li>
+                                    <li>Fraturas expostas</li>
+                                    <li>Fraturas com lesão vascular associada</li>
+                                    <li>Politraumatizados</li>
+                                    <li>Fraturas patológicas</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="section-container p-6">
+                    <h3 class="text-xl font-semibold mb-4 text-center">Complicações Potenciais</h3>
+                    <div class="space-y-6">
+                        <div>
+                            <h4 class="font-bold text-lg">Complicações Imediatas e Precoces</h4>
+                            <p>São eventos que ocorrem logo após a lesão. Incluem danos a vasos e nervos, a <span class="italic font-bold">síndrome compartimental</span> (aumento perigoso da pressão em um compartimento muscular), infecções em fraturas expostas e <span class="italic font-bold">Trombose Venosa Profunda (TVP)</span>.</p>
+                            <div class="danger-card mt-3">
+                                <h5 class="font-semibold mb-1">Síndrome Compartimental</h5>
+                                <p class="text-sm">Emergência cirúrgica caracterizada por dor desproporcional, parestesias, palidez, pulso diminuído e paralisia. Requer fasciotomia urgente para evitar necrose muscular.</p>
+                            </div>
+                        </div>
+                        <hr>
+                        <div>
+                            <h4 class="font-bold text-lg">Complicações Tardias</h4>
+                            <p>São problemas que se desenvolvem meses ou anos após a lesão. Os principais são a <span class="font-bold">pseudartrose</span> (falha na consolidação), <span class="font-bold">consolidação viciosa</span> (quando o osso consolida em uma posição incorreta), rigidez articular, osteoartrose pós-traumática e, em crianças, <span class="font-bold">distúrbios do crescimento</span>.</p>
+                            <div class="warning-card mt-3">
+                                <h5 class="font-semibold mb-1">Pseudartrose</h5>
+                                <p class="text-sm">Falha na consolidação após 6-9 meses. Pode ser hipertrófica (com boa vascularização) ou atrófica (com pobre vascularização). O tratamento geralmente requer cirurgia com enxerto ósseo.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section-container p-6">
+                <h3 class="text-xl font-semibold mb-6 text-center">Técnicas de Fixação</h3>
+                
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="text-center p-4 bg-blue-50 rounded-lg">
+                        <div class="w-16 h-16 mx-auto mb-4 bg-blue-100 rounded-full flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                            </svg>
+                        </div>
+                        <h4 class="font-semibold mb-2">Fixação Interna</h4>
+                        <p class="text-sm">Uso de placas, parafusos e hastes para estabilizar a fratura por dentro do osso. Permite movimentação precoce, mas requer dissecação e pode comprometer a vascularização.</p>
+                    </div>
+                    
+                    <div class="text-center p-4 bg-green-50 rounded-lg">
+                        <div class="w-16 h-16 mx-auto mb-4 bg-green-100 rounded-full flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14v6m-3-3h6M6 10h2a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2v-6a2 2 0 012-2zm10-4a2 2 0 11-4 0 2 2 0 014 0zM6 20a2 2 0 100-4 2 2 0 000 4z" />
+                            </svg>
+                        </div>
+                        <h4 class="font-semibold mb-2">Fixação Externa</h4>
+                        <p class="text-sm">Uso de pinos percutâneos conectados a uma estrutura externa. Ideal para fraturas expostas e graves lesões de partes moles. Menor invasividade, mas maior risco de infecção dos pinos.</p>
+                    </div>
+                    
+                    <div class="text-center p-4 bg-purple-50 rounded-lg">
+                        <div class="w-16 h-16 mx-auto mb-4 bg-purple-100 rounded-full flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                            </svg>
+                        </div>
+                        <h4 class="font-semibold mb-2">Fixação Intramedular</h4>
+                        <p class="text-sm">Uso de hastes dentro do canal medular. Excelente estabilização biomecânica com preservação da vascularização perióstea. Ideal para fraturas diafisárias de ossos longos.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto px-4 py-8">
+            <div class="grid md:grid-cols-3 gap-8">
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">Guia Interativo de Fraturas Ósseas</h4>
+                    <p class="text-sm text-gray-400">Um recurso educacional abrangente para estudantes e profissionais de saúde.</p>
+                </div>
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">Links Rápidos</h4>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><a href="#overview" class="hover:text-white transition">Visão Geral</a></li>
+                        <li><a href="#biology" class="hover:text-white transition">Anatomia Óssea</a></li>
+                        <li><a href="#open-fractures" class="hover:text-white transition">Fraturas Expostas</a></li>
+                        <li><a href="#treatment" class="hover:text-white transition">Tratamento</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">Aviso Legal</h4>
+                    <p class="text-sm text-gray-400">Este guia interativo é uma ferramenta educacional. Consulte sempre um profissional de saúde qualificado para diagnóstico e tratamento.</p>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-sm text-gray-400">
+                <p>© 2023 Guia Interativo de Fraturas Ósseas. Todos os direitos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal para imagens e detalhes -->
+    <div id="image-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h3 id="modal-title" class="text-xl font-semibold mb-4"></h3>
+            <div id="modal-content" class="max-h-96 overflow-y-auto"></div>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Dados para os gráficos
+    const epidemiologyData = {
+        labels: ['10-19', '20-29', '30-39', '40-49', '50-59', '60-69', '70-79', '80+'],
+        datasets: [
+            {
+                label: 'Homens',
+                data: [15, 60, 45, 30, 25, 35, 50, 70],
+                borderColor: 'rgb(59, 130, 246)',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                tension: 0.4,
+                fill: true
+            },
+            {
+                label: 'Mulheres',
+                data: [10, 20, 25, 35, 50, 80, 75, 70],
+                borderColor: 'rgb(236, 72, 153)',
+                backgroundColor: 'rgba(236, 72, 153, 0.1)',
+                tension: 0.4,
+                fill: true
+            }
+        ]
+    };
+
+    const causesData = {
+        labels: ['Queda da própria altura', 'Trauma Direto', 'Acidentes Esportivos', 'Acidentes de Trânsito', 'Outros'],
+        datasets: [{
+            data: [45, 20, 15, 12, 8],
+            backgroundColor: [
+                'rgb(251, 146, 60)',
+                'rgb(239, 68, 68)',
+                'rgb(34, 197, 94)',
+                'rgb(96, 165, 250)',
+                'rgb(168, 162, 158)'
+            ],
+            hoverOffset: 4
+        }]
+    };
+
+    // Inicializar gráficos
+    const ctxEpidemiology = document.getElementById('epidemiologyChart');
+    if (ctxEpidemiology) {
+        new Chart(ctxEpidemiology, {
+            type: 'line',
+            data: epidemiologyData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: { display: false },
+                    legend: { position: 'bottom' }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Incidência Relativa'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Faixa Etária (anos)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    const ctxCauses = document.getElementById('causesChart');
+    if (ctxCauses) {
+        new Chart(ctxCauses, {
+            type: 'doughnut',
+            data: causesData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: { display: false },
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    }
+
+    // Navegação
+    const header = document.getElementById('header');
+    const headerHeight = header.offsetHeight;
+    const navLinks = document.querySelectorAll('.nav-link');
+    const sections = document.querySelectorAll('section');
+    const mobileMenuButton = document.getElementById('mobile-menu-button');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const closeMobileMenu = document.getElementById('close-mobile-menu');
+
+    function changeActiveLink() {
+        let index = sections.length;
+        while (--index && window.scrollY + headerHeight + 100 < sections[index].offsetTop) {}
+        navLinks.forEach((link) => link.classList.remove('active'));
+        if (navLinks[index]) {
+            navLinks[index].classList.add('active');
+        }
+    }
+
+    window.addEventListener('scroll', changeActiveLink);
+    changeActiveLink();
+
+    navLinks.forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            e.preventDefault();
+            const targetId = this.getAttribute('href');
+            const targetElement = document.querySelector(targetId);
+            window.scrollTo({
+                top: targetElement.offsetTop - headerHeight,
+                behavior: 'smooth'
+            });
+            
+            // Fechar menu mobile se aberto
+            mobileMenu.classList.add('hidden');
+        });
+    });
+
+    // Menu mobile
+    mobileMenuButton.addEventListener('click', () => {
+        mobileMenu.classList.remove('hidden');
+    });
+
+    closeMobileMenu.addEventListener('click', () => {
+        mobileMenu.classList.add('hidden');
+    });
+
+    // Informações sobre anatomia óssea
+    const boneParts = document.querySelectorAll('.bone-part');
+    const boneInfo = document.getElementById('bone-info');
+    
+    const bonePartInfo = {
+        'epiphysis': {
+            title: 'Epífise',
+            content: '<p>As epífises são as extremidades arredondadas dos ossos longos. São compostas principalmente de osso esponjoso recoberto por uma fina camada de osso compacto. Nas crianças, as epífises são separadas da diáfise pela placa de crescimento (fise), que permite o crescimento longitudinal do osso.</p><p class="mt-2"><strong>Função:</strong> Articular com outros ossos, formando as juntas. O osso esponjoso contém medula óssea vermelha, local de produção das células sanguíneas.</p>'
+        },
+        'physis': {
+            title: 'Placa de Crescimento (Fise)',
+            content: '<p>A fise ou placa de crescimento é uma camada de cartilagem hialina localizada entre a epífise e a metáfise nos ossos longos das crianças. É responsável pelo crescimento longitudinal dos ossos.</p><p class="mt-2"><strong>Importância clínica:</strong> Lesões na fise (fraturas de Salter-Harris) podem resultar em distúrbios do crescimento, como encurtamento ou deformidade do membro.</p>'
+        },
+        'metaphysis': {
+            title: 'Metáfise',
+            content: '<p>A metáfise é a região alargada do osso localizada entre a diáfise e a epífise. É composta por osso esponjoso com traves ósseas orientadas para resistir às forças de compressão.</p><p class="mt-2"><strong>Função:</strong> Transferir cargas da superfície articular para a diáfise. É uma região metabolicamente ativa, com alta vascularização.</p>'
+        },
+        'diaphysis': {
+            title: 'Diáfise',
+            content: '<p>A diáfise é a porção cilíndrica principal dos ossos longos, composta principalmente de osso compacto ( cortical). É oca, contendo a cavidade medular preenchida por medula óssea amarela.</p><p class="mt-2"><strong>Função:</strong> Fornecer suporte estrutural e resistência às forças de flexão e torção. A espessa camada de osso compacto confere rigidez e resistência.</p>'
+        },
+        'medullary': {
+            title: 'Cavidade Medular',
+            content: '<p>A cavidade medular é o espaço central da diáfise dos ossos longos. Em adultos, é preenchida principalmente por medula óssea amarela, rica em células adiposas.</p><p class="mt-2"><strong>Função:</strong> Serve como reserva de energia e, em situações de estresse hematopoiético, pode reconverter-se em medula vermelha produtora de células sanguíneas.</p>'
+        },
+        'periosteum': {
+            title: 'Periósteo',
+            content: '<p>O periósteo é uma membrana fibrosa vascularizada que recobre a superfície externa dos ossos, exceto nas superfícies articulares. É composto por duas camadas: uma fibrosa externa e uma celular interna (cambial).</p><p class="mt-2"><strong>Função:</strong> Fornece vascularização ao osso, serve como ponto de fixação para tendões e ligamentos, e contém células osteoprogenitoras responsáveis pelo crescimento em espessura e reparo ósseo.</p>'
+        }
+    };
+
+    boneParts.forEach(part => {
+        part.addEventListener('click', () => {
+            const partName = part.dataset.part;
+            if (bonePartInfo[partName]) {
+                boneInfo.innerHTML = `
+                    <h4 class="font-bold text-lg mb-2">${bonePartInfo[partName].title}</h4>
+                    ${bonePartInfo[partName].content}
+                `;
+            }
+        });
+    });
+
+    // Processo de consolidação óssea
+    const healingCanvas = document.getElementById('healing-canvas');
+    const healingCtx = healingCanvas.getContext('2d');
+    const healingStagesData = [
+        {
+            title: 'Fase 1: Hematoma e Inflamação',
+            text: 'Imediatamente após a fratura, forma-se um hematoma entre os fragmentos ósseos. Este coágulo serve como matriz inicial para a formação do tecido de granulação. Células inflamatórias migram para a área, liberando citocinas que iniciam o processo de reparo.',
+            time: '1-7 dias',
+            draw: function(ctx, w, h) {
+                // Desenhar osso
+                ctx.clearRect(0, 0, w, h);
+                drawBone(ctx, w, h, 0.5);
+                
+                // Desenhar fratura
+                drawFracture(ctx, w, h, 0.5);
+                
+                // Desenhar hematoma
+                ctx.fillStyle = 'rgba(128, 0, 0, 0.6)';
+                ctx.beginPath();
+                ctx.ellipse(w * 0.5, h * 0.5, w * 0.15, h * 0.1, 0, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                // Desenhar células inflamatórias
+                for (let i = 0; i < 15; i++) {
+                    const x = w * 0.5 + (Math.random() - 0.5) * w * 0.3;
+                    const y = h * 0.5 + (Math.random() - 0.5) * h * 0.3;
+                    const size = 2 + Math.random() * 3;
+                    
+                    ctx.fillStyle = 'rgba(255, 100, 100, 0.8)';
+                    ctx.beginPath();
+                    ctx.arc(x, y, size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        },
+        {
+            title: 'Fase 2: Formação do Calo Mole',
+            text: 'O hematoma é gradualmente substituído por tecido de granulação e, posteriormente, por tecido fibrocartilaginoso. Este "calo mole" une os fragmentos ósseos, conferindo uma estabilidade inicial, mas ainda não suporta carga significativa.',
+            time: '1-3 semanas',
+            draw: function(ctx, w, h) {
+                // Desenhar osso
+                ctx.clearRect(0, 0, w, h);
+                drawBone(ctx, w, h, 0.5);
+                
+                // Desenhar fratura
+                drawFracture(ctx, w, h, 0.5);
+                
+                // Desenhar calo mole
+                ctx.fillStyle = 'rgba(200, 200, 100, 0.6)';
+                ctx.beginPath();
+                ctx.ellipse(w * 0.5, h * 0.5, w * 0.2, h * 0.15, 0, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                // Desenhar vasos sanguíneos
+                ctx.strokeStyle = 'rgba(200, 0, 0, 0.7)';
+                ctx.lineWidth = 1.5;
+                
+                for (let i = 0; i < 5; i++) {
+                    const startX = w * 0.3 + Math.random() * w * 0.4;
+                    const startY = h * 0.3 + Math.random() * h * 0.4;
+                    const endX = w * 0.5 + (Math.random() - 0.5) * w * 0.1;
+                    const endY = h * 0.5 + (Math.random() - 0.5) * h * 0.1;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY);
+                    ctx.bezierCurveTo(
+                        startX + (endX - startX) * 0.3, startY + (endY - startY) * 0.3,
+                        startX + (endX - startX) * 0.7, startY + (endY - startY) * 0.7,
+                        endX, endY
+                    );
+                    ctx.stroke();
+                }
+            }
+        },
+        {
+            title: 'Fase 3: Formação do Calo Duro',
+            text: 'O calo mole é mineralizado e transformado em osso imaturo (woven bone), formando o "calo duro". A fratura torna-se clinicamente consolidada, podendo suportar carga progressiva. Em crianças, esta fase pode ocorrer em 4-8 semanas.',
+            time: '3-12 semanas',
+            draw: function(ctx, w, h) {
+                // Desenhar osso
+                ctx.clearRect(0, 0, w, h);
+                drawBone(ctx, w, h, 0.5);
+                
+                // Desenhar calo duro
+                ctx.fillStyle = '#CDBCA1';
+                ctx.beginPath();
+                ctx.ellipse(w * 0.5, h * 0.5, w * 0.25, h * 0.2, 0, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                // Padrão de osso imaturo
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.lineWidth = 1;
+                
+                for (let i = 0; i < 20; i++) {
+                    const x = w * 0.5 + (Math.random() - 0.5) * w * 0.2;
+                    const y = h * 0.5 + (Math.random() - 0.5) * h * 0.15;
+                    const length = 5 + Math.random() * 10;
+                    const angle = Math.random() * Math.PI;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
+                    ctx.stroke();
+                }
+            }
+        },
+        {
+            title: 'Fase 4: Remodelação Óssea',
+            text: 'O calo ósseo é gradualmente remodelado ao longo de meses a anos. Os osteoclastos reabsorvem o osso imaturo, enquanto os osteoblastos depositam osso lamelar maduro, restabelecendo a arquitetura original do osso e recuperando sua resistência máxima.',
+            time: '3 meses - 2 anos',
+            draw: function(ctx, w, h) {
+                // Desenhar osso remodelado
+                ctx.clearRect(0, 0, w, h);
+                drawBone(ctx, w, h, 0.5);
+                
+                // Indicar área de remodelação
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.setLineDash([5, 5]);
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(w * 0.5, h * 0.5, w * 0.15, h * 0.1, 0, 0, 2 * Math.PI);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                // Desenhar células de remodelação
+                for (let i = 0; i < 8; i++) {
+                    const x = w * 0.5 + (Math.random() - 0.5) * w * 0.15;
+                    const y = h * 0.5 + (Math.random() - 0.5) * h * 0.1;
+                    const size = 3 + Math.random() * 2;
+                    
+                    // Osteoclastos (células grandes, multinucleadas)
+                    if (i < 4) {
+                        ctx.fillStyle = 'rgba(200, 100, 100, 0.7)';
+                        ctx.beginPath();
+                        ctx.arc(x, y, size * 1.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Núcleos
+                        for (let j = 0; j < 3; j++) {
+                            const nx = x + (Math.random() - 0.5) * size;
+                            const ny = y + (Math.random() - 0.5) * size;
+                            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                            ctx.beginPath();
+                            ctx.arc(nx, ny, size * 0.4, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    } 
+                    // Osteoblastos (células menores, únicas)
+                    else {
+                        ctx.fillStyle = 'rgba(100, 100, 200, 0.7)';
+                        ctx.beginPath();
+                        ctx.arc(x, y, size, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Núcleo
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                        ctx.beginPath();
+                        ctx.arc(x, y, size * 0.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+        }
+    ];
+
+    let currentHealingStage = 0;
+    const healingTitle = document.getElementById('healing-title');
+    const healingText = document.getElementById('healing-text');
+    const healingTimeline = document.getElementById('healing-timeline');
+    const stageIndicator = document.getElementById('stage-indicator');
+
+    function drawBone(ctx, w, h, centerX) {
+        ctx.fillStyle = '#CDBCA1';
+        ctx.strokeStyle = '#A52A2A';
+        ctx.lineWidth = 2;
+        
+        // Desenhar forma do osso
+        ctx.beginPath();
+        ctx.moveTo(w * (centerX - 0.2), h * 0.1);
+        ctx.lineTo(w * (centerX + 0.2), h * 0.1);
+        ctx.bezierCurveTo(
+            w * (centerX + 0.3), h * 0.2,
+            w * (centerX + 0.3), h * 0.8,
+            w * (centerX + 0.2), h * 0.9
+        );
+        ctx.lineTo(w * (centerX - 0.2), h * 0.9);
+        ctx.bezierCurveTo(
+            w * (centerX - 0.3), h * 0.8,
+            w * (centerX - 0.3), h * 0.2,
+            w * (centerX - 0.2), h * 0.1
+        );
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    }
+
+    function drawFracture(ctx, w, h, centerX) {
+        ctx.strokeStyle = '#FF0000';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([5, 5]);
+        
+        ctx.beginPath();
+        ctx.moveTo(w * (centerX - 0.15), h * 0.5);
+        ctx.lineTo(w * (centerX + 0.15), h * 0.5);
+        ctx.stroke();
+        
+        ctx.setLineDash([]);
+    }
+
+    function updateHealingCanvas() {
+        const container = document.getElementById('healing-animation-container');
+        healingCanvas.width = container.offsetWidth;
+        healingCanvas.height = container.offsetHeight;
+        
+        healingStagesData[currentHealingStage].draw(healingCtx, healingCanvas.width, healingCanvas.height);
+        healingTitle.textContent = healingStagesData[currentHealingStage].title;
+        healingText.textContent = healingStagesData[currentHealingStage].text;
+        healingTimeline.innerHTML = `<p>Tempo aproximado: <span class="font-semibold">${healingStagesData[currentHealingStage].time}</span> após a fratura</p>`;
+        stageIndicator.textContent = `Fase ${currentHealingStage + 1} de ${healingStagesData.length}`;
+    }
+
+    document.getElementById('prev-stage').addEventListener('click', () => {
+        if (currentHealingStage > 0) {
+            currentHealingStage--;
+            updateHealingCanvas();
+        }
+    });
+
+    document.getElementById('next-stage').addEventListener('click', () => {
+        if (currentHealingStage < healingStagesData.length - 1) {
+            currentHealingStage++;
+            updateHealingCanvas();
+        }
+    });
+
+    window.addEventListener('resize', updateHealingCanvas);
+    updateHealingCanvas();
+
+    // Animação de tipos de fratura
+    const traceCanvas = document.getElementById('trace-canvas');
+    const traceCtx = traceCanvas.getContext('2d');
+    
+    function drawBoneOutline(ctx) {
+        const w = traceCanvas.width;
+        const h = traceCanvas.height;
+        
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = '#CDBCA1';
+        ctx.lineWidth = 15;
+        ctx.lineCap = 'round';
+        
+        ctx.beginPath();
+        ctx.moveTo(w / 2, 20);
+        ctx.lineTo(w / 2, h - 20);
+        ctx.stroke();
+    }
+
+    function animateTrace(type) {
+        const w = traceCanvas.width;
+        const h = traceCanvas.height;
+        
+        drawBoneOutline(traceCtx);
+        
+        traceCtx.lineWidth = 5;
+        traceCtx.strokeStyle = 'red';
+        traceCtx.setLineDash([]);
+        
+        switch(type) {
+            case 'transverse':
+                traceCtx.beginPath();
+                traceCtx.moveTo(w * 0.3, h * 0.5);
+                traceCtx.lineTo(w * 0.7, h * 0.5);
+                traceCtx.stroke();
+                break;
+                
+            case 'oblique':
+                traceCtx.beginPath();
+                traceCtx.moveTo(w * 0.3, h * 0.4);
+                traceCtx.lineTo(w * 0.7, h * 0.6);
+                traceCtx.stroke();
+                break;
+                
+            case 'spiral':
+                traceCtx.beginPath();
+                const centerX = w / 2;
+                const centerY = h / 2;
+                const radius = w * 0.2;
+                
+                for (let i = 0; i <= 20; i++) {
+                    const angle = (i / 20) * Math.PI * 2;
+                    const x = centerX + Math.cos(angle) * radius;
+                    const y = centerY + Math.sin(angle) * radius + (i / 20) * (h * 0.4);
+                    
+                    if (i === 0) {
+                        traceCtx.moveTo(x, y);
+                    } else {
+                        traceCtx.lineTo(x, y);
+                    }
+                }
+                traceCtx.stroke();
+                break;
+                
+            case 'comminuted':
+                // Linha principal
+                traceCtx.beginPath();
+                traceCtx.moveTo(w * 0.3, h * 0.4);
+                traceCtx.lineTo(w * 0.7, h * 0.6);
+                traceCtx.stroke();
+                
+                // Fragmentos
+                traceCtx.beginPath();
+                traceCtx.moveTo(w * 0.5, h * 0.5);
+                traceCtx.lineTo(w * 0.4, h * 0.3);
+                traceCtx.stroke();
+                
+                traceCtx.beginPath();
+                traceCtx.moveTo(w * 0.5, h * 0.5);
+                traceCtx.lineTo(w * 0.6, h * 0.7);
+                traceCtx.stroke();
+                
+                traceCtx.beginPath();
+                traceCtx.moveTo(w * 0.4, h * 0.3);
+                traceCtx.lineTo(w * 0.3, h * 0.2);
+                traceCtx.stroke();
+                break;
+                
+            case 'segmental':
+                traceCtx.beginPath();
+                traceCtx.moveTo(w * 0.3, h * 0.3);
+                traceCtx.lineTo(w * 0.7, h * 0.3);
+                traceCtx.stroke();
+                
+                traceCtx.beginPath();
+                traceCtx.moveTo(w * 0.3, h * 0.7);
+                traceCtx.lineTo(w * 0.7, h * 0.7);
+                traceCtx.stroke();
+                break;
+                
+            case 'impacted':
+                traceCtx.beginPath();
+                traceCtx.moveTo(w * 0.3, h * 0.4);
+                traceCtx.lineTo(w * 0.7, h * 0.6);
+                traceCtx.stroke();
+                
+                // Sombra para indicar impacto
+                traceCtx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                traceCtx.beginPath();
+                traceCtx.moveTo(w * 0.5, h * 0.5);
+                traceCtx.lineTo(w * 0.5 + 10, h * 0.5 + 5);
+                traceCtx.lineTo(w * 0.5 + 10, h * 0.5 - 5);
+                traceCtx.closePath();
+                traceCtx.fill();
+                break;
+        }
+    }
+
+    document.querySelectorAll('.trace-button').forEach(button => {
+        button.addEventListener('click', (e) => {
+            animateTrace(e.target.dataset.trace);
+        });
+    });
+
+    // Inicializar com fratura transversal
+    traceCanvas.width = traceCanvas.offsetWidth;
+    traceCanvas.height = traceCanvas.offsetHeight;
+    animateTrace('transverse');
+    
+    window.addEventListener('resize', () => {
+        traceCanvas.width = traceCanvas.offsetWidth;
+        traceCanvas.height = traceCanvas.offsetHeight;
+        animateTrace('transverse');
+    });
+
+    // Fraturas incompletas (pediatria)
+    const incompleteCanvas = document.getElementById('incomplete-canvas');
+    const incompleteCtx = incompleteCanvas.getContext('2d');
+    
+    function drawIncompleteFracture(type) {
+        const w = incompleteCanvas.width;
+        const h = incompleteCanvas.height;
+        
+        incompleteCtx.clearRect(0, 0, w, h);
+        
+        // Desenhar osso
+        incompleteCtx.strokeStyle = '#CDBCA1';
+        incompleteCtx.lineWidth = 15;
+        incompleteCtx.lineCap = 'round';
+        
+        incompleteCtx.beginPath();
+        incompleteCtx.moveTo(w / 4, h * 0.1);
+        incompleteCtx.lineTo(w / 4, h * 0.9);
+        incompleteCtx.stroke();
+        
+        incompleteCtx.strokeStyle = 'red';
+        incompleteCtx.lineWidth = 4;
+        incompleteCtx.lineCap = 'butt';
+        
+        if (type === 'greenstick') {
+            // Fratura em galho verde - apenas um lado quebrado
+            incompleteCtx.beginPath();
+            incompleteCtx.moveTo(w * 0.25, h * 0.4);
+            incompleteCtx.lineTo(w * 0.25, h * 0.6);
+            incompleteCtx.stroke();
+            
+            // Curvatura do osso (indicando que não quebrou completamente)
+            incompleteCtx.beginPath();
+            incompleteCtx.moveTo(w * 0.35, h * 0.4);
+            incompleteCtx.lineTo(w * 0.4, h * 0.5);
+            incompleteCtx.lineTo(w * 0.35, h * 0.6);
+            incompleteCtx.stroke();
+            
+        } else if (type === 'torus') {
+            // Fratura torus - impacto
+            incompleteCtx.beginPath();
+            incompleteCtx.moveTo(w * 0.2, h * 0.5);
+            incompleteCtx.lineTo(w * 0.35, h * 0.5);
+            incompleteCtx.stroke();
+            
+            // Protuberância
+            incompleteCtx.beginPath();
+            incompleteCtx.arc(w * 0.35, h * 0.5, 10, 0, Math.PI * 2, false);
+            incompleteCtx.stroke();
+        }
+    }
+    
+    document.querySelectorAll('[data-incomplete]').forEach(button => {
+        button.addEventListener('click', (e) => {
+            drawIncompleteFracture(e.target.dataset.incomplete);
+        });
+    });
+    
+    incompleteCanvas.width = incompleteCanvas.offsetWidth;
+    incompleteCanvas.height = incompleteCanvas.offsetHeight;
+    drawIncompleteFracture('greenstick');
+    
+    window.addEventListener('resize', () => {
+        incompleteCanvas.width = incompleteCanvas.offsetWidth;
+        incompleteCanvas.height = incompleteCanvas.offsetHeight;
+        drawIncompleteFracture('greenstick');
+    });
+
+    // Classificação de Salter-Harris
+    const shButtons = document.querySelectorAll('.sh-button');
+    const shLine = document.getElementById('sh-line');
+    const shInfo = document.getElementById('sh-info');
+    
+    const shData = {
+        'I': {
+            top: '30%',
+            left: '10%',
+            width: '80%',
+            height: '4px',
+            info: '<h4 class="font-semibold mb-1">Tipo I - Separação da Fise</h4><p>Fratura que percorre toda a placa de crescimento, separando a epífise da metáfise. Geralmente bom prognóstico se reduzida adequadamente.</p>'
+        },
+        'II': {
+            top: '30%',
+            left: '10%',
+            width: '80%',
+            height: '4px',
+            before: { top: '30%', left: '80%', width: '10%', height: '30%'},
+            info: '<h4 class="font-semibold mb-1">Tipo II - Fratura através da Fise e Metáfise</h4><p>Fratura que atravessa a fise e se estende para a metáfise. É o tipo mais comum (75% das fraturas de Salter-Harris). Bom prognóstico.</p>'
+        },
+        'III': {
+            top: '30%',
+            left: '10%',
+            width: '40%',
+            height: '4px',
+            before: { top: '0%', left: '50%', width: '4px', height: '30%'},
+            info: '<h4 class="font-semibold mb-1">Tipo III - Fratura através da Fise e Epífise</h4><p>Fratura intra-articular que atravessa a fise e se estende para a epífise. Requer redução anatômica precisa para restaurar a superfície articular.</p>'
+        },
+        'IV': {
+            top: '0%',
+            left: '50%',
+            width: '4px',
+            height: '100%',
+            info: '<h4 class="font-semibold mb-1">Tipo IV - Fratura através da Epífise, Fise e Metáfise</h4><p>Fratura que percorre a epífise, fise e metáfise. Alto risco de distúrbio de crescimento se a redução não for anatômica.</p>'
+        },
+        'V': {
+            top: '30%',
+            left: '20%',
+            width: '60%',
+            height: '10%',
+            opacity: 0.5,
+            info: '<h4 class="font-semibold mb-1">Tipo V - Compressão da Fise</h4><p>Lesão por compressão da placa de crescimento, resultando em destruição das células germinativas. Mau prognóstico, com alto risco de cessação precoce do crescimento.</p>'
+        }
+    };
+    
+    function updateSalterHarris(type) {
+        shButtons.forEach(btn => btn.classList.remove('active'));
+        document.querySelector(`.sh-button[data-type="${type}"]`).classList.add('active');
+        
+        shLine.style.opacity = '0';
+        setTimeout(() => {
+            shLine.style = '';
+            shLine.style.position = 'absolute';
+            shLine.style.backgroundColor = 'rgba(220, 38, 38, 0.8)';
+            Object.assign(shLine.style, shData[type]);
+            shLine.style.opacity = '1';
+            shLine.style.transition = 'all 0.3s ease';
+            
+            // Adicionar elemento adicional se existir
+            if (shData[type].before) {
+                if (!document.getElementById('sh-line-before')) {
+                    const beforeEl = document.createElement('div');
+                    beforeEl.id = 'sh-line-before';
+                    beforeEl.style.position = 'absolute';
+                    beforeEl.style.backgroundColor = 'rgba(220, 38, 38, 0.8)';
+                    shLine.parentNode.appendChild(beforeEl);
+                }
+                Object.assign(document.getElementById('sh-line-before').style, shData[type].before);
+            } else {
+                if (document.getElementById('sh-line-before')) {
+                    document.getElementById('sh-line-before').remove();
+                }
+            }
+            
+            // Atualizar informação
+            shInfo.innerHTML = shData[type].info;
+        }, 300);
+    }
+    
+    shButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            updateSalterHarris(button.dataset.type);
+        });
+    });
+    
+    updateSalterHarris('II');
+
+    // Tabs
+    document.querySelectorAll('.tab-button').forEach(button => {
+        button.addEventListener('click', (e) => {
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            e.target.classList.add('active');
+            
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
+            document.getElementById(e.target.dataset.tab).classList.remove('hidden');
+        });
+    });
+
+    // Modal
+    const modal = document.getElementById('image-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalContent = document.getElementById('modal-content');
+    const closeModal = document.querySelector('.close-modal');
+    
+    closeModal.addEventListener('click', () => {
+        modal.style.display = 'none';
+    });
+    
+    window.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.style.display = 'none';
+        }
+    });
+});
+</script>
+</body>
+</html>
